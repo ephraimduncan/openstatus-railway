@@ -15,6 +15,7 @@ DATABASE_URL="${{libsql.DATABASE_URL}}"
 TINYBIRD_URL="${{tinybird-local.TINYBIRD_URL}}"
 RESEND_API_KEY="re_placeholder_not_configured"
 NEXT_PUBLIC_URL="https://${{RAILWAY_PUBLIC_DOMAIN}}"
+HEARTBEAT_PING_BASE_URL="https://${{server.RAILWAY_PUBLIC_DOMAIN}}"
 TINY_BIRD_API_KEY="${{tinybird-local.TB_LOCAL_WORKSPACE_TOKEN}}"
 ```
 

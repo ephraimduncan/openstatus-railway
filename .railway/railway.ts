@@ -106,6 +106,7 @@ export default defineRailway(() => {
       // they point at the container's bind address.
       AUTH_URL: "https://${{RAILWAY_PUBLIC_DOMAIN}}",
       NEXT_PUBLIC_URL: "https://${{RAILWAY_PUBLIC_DOMAIN}}",
+      HEARTBEAT_PING_BASE_URL: "https://${{server.RAILWAY_PUBLIC_DOMAIN}}",
       RESEND_API_KEY: "re_placeholder_not_configured",
       DATABASE_URL: libsql.env.DATABASE_URL,
       CRON_SECRET: workflows.env.CRON_SECRET,
@@ -146,9 +147,10 @@ export default defineRailway(() => {
       RESEND_API_KEY: dashboard.env.RESEND_API_KEY,
       TINY_BIRD_API_KEY: tinybird.env.TB_LOCAL_WORKSPACE_TOKEN,
       TINYBIRD_URL: tinybird.env.TINYBIRD_URL,
-      // Without these, MCP OAuth sends users to openstatus.dev for approval.
+      // Without these, MCP OAuth and heartbeat ping URLs point at openstatus.dev.
       OAUTH_ISSUER: "https://${{RAILWAY_PUBLIC_DOMAIN}}",
       DASHBOARD_URL: "https://${{dashboard.RAILWAY_PUBLIC_DOMAIN}}",
+      HEARTBEAT_PING_BASE_URL: "https://${{RAILWAY_PUBLIC_DOMAIN}}",
     },
     healthcheck: "/ping",
     healthcheckTimeout: 300,

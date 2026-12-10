@@ -1,5 +1,5 @@
 # OpenStatus status page with the self-host settings baked in.
-FROM ghcr.io/openstatushq/openstatus-status-page:f8057fb
+FROM ghcr.io/openstatushq/openstatus-status-page:a363b69
 ENV HOSTNAME=:: \
     NODE_ENV=production \
     SELF_HOST=true \
