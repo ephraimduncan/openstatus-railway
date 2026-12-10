@@ -28,7 +28,7 @@ This template deploys the complete openstatus stack inside one Railway project, 
 
 ### Implementation Details
 
-Every service that needs fixed settings is built from a one-line Dockerfile in the template repository so that only secrets and cross-service references remain as variables. Tinybird Local is tuned to fit Railway's 1000-process limit per container and to use approximately 1.5 GB of memory. After you deploy, set a 2 GB memory limit on `tinybird-local` and select **Enable Serverless** on `dashboard` and `server`. With these settings, the project costs approximately $25 to $30 each month. The section "Lower the bill" in the guide shows the steps. Operations that openstatus normally performs through its cloud (workspace limits, probe registration, status page hostnames) are exposed as commands:
+Every service that needs fixed settings is built from a one-line Dockerfile in the template repository so that only secrets and cross-service references remain as variables. Tinybird Local is tuned to fit Railway's 1000-process limit per container and disables unused workers, tracing and query-log polling so memory and CPU stay low. After you deploy, set replica limits on the always-on services (`tinybird-local` 1.5 GB, `libsql` 512 MB, `status-page` 512 MB, `workflows` 256 MB) and select **Enable Serverless** on `dashboard` and `server`. With these settings, the project costs approximately $17 to $20 each month. The section "Lower the bill" in the guide shows the steps. Operations that openstatus normally performs through its cloud (workspace limits, probe registration, status page hostnames) are exposed as commands:
 
 ```
 railway ssh -s cron -- os-admin setup WORKSPACE_ID

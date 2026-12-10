@@ -33,7 +33,7 @@ COPY server.sh /usr/local/sbin/tinybird-server.sh
 RUN chmod +x /railway-entrypoint.sh /usr/local/sbin/clickhouse-wrapper.sh /usr/local/sbin/tinybird-setup.sh /usr/local/sbin/tinybird-server.sh \
     && mv /usr/bin/clickhouse /usr/bin/clickhouse.real \
     && cp /usr/local/sbin/clickhouse-wrapper.sh /usr/bin/clickhouse \
-    && sed -i 's/^worker_processes .*/worker_processes 2;/' /etc/nginx/nginx.conf \
+    && sed -i 's/^worker_processes .*/worker_processes 1;/' /etc/nginx/nginx.conf \
     && sed -i '/^\[program:tinybird-kafka\]/a autostart=false' /etc/supervisor/conf.d/supervisord.conf \
     && sed -i '/^\[program:tinybird-mcp\]/a autostart=false' /etc/supervisor/conf.d/supervisord.conf \
     && sed -i '/^\[program:object-storage\]/a autostart=false' /etc/supervisor/conf.d/supervisord.conf \

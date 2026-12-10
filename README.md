@@ -24,7 +24,7 @@ The wrapper Dockerfiles are one `FROM` plus `ENV` lines. They exist because Rail
 
 All secrets (`AUTH_SECRET`, `CRON_SECRET`, the probe key) are generated at deploy time. The Tinybird tokens are fixed defaults because Tinybird Local only accepts tokens in its own signed format; the service is private-network only. See [Rotate the Tinybird tokens](#rotate-the-tinybird-tokens).
 
-Tinybird Local is the heaviest service (about 1.5 GB of RAM at rest). Plan for a Hobby plan or higher. To keep the monthly bill low, set the two options in [Lower the bill](#lower-the-bill) after you deploy.
+Tinybird Local is the heaviest service (about 1.1 to 1.3 GB of RAM at rest). Plan for a Hobby plan or higher. To keep the monthly bill low, set the options in [Lower the bill](#lower-the-bill) after you deploy.
 
 ## First login
 
@@ -39,17 +39,23 @@ The four probes deploy into your project's default region. Move three of them on
 
 ## Lower the bill
 
-Railway bills memory by the GB. A template cannot keep these two settings, thus set them once after you deploy:
+Railway bills memory by the GB (including Linux file cache) and CPU by the vCPU. A template cannot keep replica limits or Serverless, so set these once after you deploy:
 
-1. In `tinybird-local`, open **Settings → Deploy → Replica Limits** and set the memory limit to 2 GB.
-2. In `dashboard` and in `server`, open **Settings → Deploy → Serverless** and select **Enable Serverless**.
+1. In **Settings → Deploy → Replica Limits**, cap memory and CPU on the always-on services:
+   - `tinybird-local`: 1.5 GB RAM, 2 vCPU
+   - `libsql`: 512 MB RAM, 1 vCPU (also prevents a stalled `sqld` process from leaking memory or spinning across cores)
+   - `status-page`: 512 MB RAM, 1 vCPU
+   - `workflows`: 256 MB RAM, 1 vCPU
+   - `private-location`: 128 MB RAM, 1 vCPU
+   - `probe`, `probe-us-west`, `probe-eu-west`, `probe-asia`, `cron`: 64 MB RAM, 0.5 vCPU
+2. In `dashboard` and in `server`, open **Settings → Deploy → Serverless** and select **Enable Serverless** (optional: also enable it on `status-page` if you accept a cold-start delay on the first visit after idle).
 3. Deploy the staged changes.
 
-Railway bills cached file data as memory. With the memory limit, the kernel removes the file cache of `tinybird-local` first. Tinybird Local uses approximately 1.7 GB at most. If `tinybird-local` restarts because it is out of memory, increase the limit.
+With memory limits in place, the kernel evicts file cache before RSS grows. If `tinybird-local` restarts out of memory during a schema deploy, raise its limit to 2 GB.
 
-Railway stops the `dashboard` and `server` services when they receive no HTTP requests for 5 to 10 minutes. The next HTTP request starts the services again. Thus, the first HTTP request to a stopped service is slow, and it can get a 502 error one time.
+Railway stops Serverless services after 5 to 10 minutes without HTTP requests and starts them on the next request. Thus, the first HTTP request to a stopped service is slow and can get a 502 error one time.
 
-With these settings, the project uses approximately $25 to $30 of resources each month. Without them, it uses approximately $45.
+With these settings, the project uses approximately $17 to $20 of resources each month (or ~$15 if `status-page` also sleeps, and ~$1 less for each regional probe you remove). Without replica limits, cached file data and uncapped Node heaps push the bill over $45/month.
 
 ## Unlock features and connect the probes
 
@@ -94,7 +100,7 @@ Add these variables to the `dashboard` service and Railway redeploys it:
 
 ## Upgrading
 
-The services use commit `f8057fb` of [openstatusHQ/openstatus](https://github.com/openstatusHQ/openstatus). `private-location` uses `39780ae`, because this commit has one more change to the ingest server ([#3025](https://github.com/openstatusHQ/openstatus/pull/3025)). With `f8057fb`, the remote probes lose some check results. The probe image has only a `latest` tag, thus `probe/Dockerfile` selects the build from the same week by its digest. All versions are in this repository, thus a new deploy of the template gets the same versions.
+All six OpenStatus services use commit `a363b69` of [openstatusHQ/openstatus](https://github.com/openstatusHQ/openstatus). The probe image has only a `latest` tag, thus `probe/Dockerfile` selects the matching build by its digest. `libsql/Dockerfile` is pinned to `d6c75af` to match upstream. All versions are in this repository, thus a new deploy of the template gets the same versions.
 
 To upgrade OpenStatus:
 
@@ -107,12 +113,12 @@ To upgrade OpenStatus:
 
 Do step 2 before step 6, because the new application code uses the new database tables.
 
-`tinybird-local/Dockerfile` changes files in the upstream Tinybird Local image, and the upstream `latest` tag changes frequently. Thus, the Dockerfile uses one known digest of the image. To use a newer Tinybird Local, change the digest in `tinybird-local/Dockerfile`.
+`tinybird-local/Dockerfile` changes files in the base Tinybird Local image, and the upstream `latest` tag changes frequently. Thus, the Dockerfile uses one known digest of the image. To use a newer Tinybird Local, change the digest in `tinybird-local/Dockerfile`.
 
-The ClickHouse system logs in `tinybird-local` keep one week of data. Previous versions of this template kept three months of data. When you deploy this version to a project that you deployed before, ClickHouse renames the three-month log tables to `system.query_log_0`, `system.query_views_log_0` and `system.part_log_0`. ClickHouse removes the data in these tables in three months or less. To release the disk space immediately, use this command:
+The ClickHouse system logs in `tinybird-local` keep one day of data (previously one week or three months). When the TTL changes on an existing volume, ClickHouse renames the previous log tables to `*_0` (or `*_1`). To release that disk space immediately:
 
 ```bash
-railway ssh -s tinybird-local -- clickhouse client -q "DROP TABLE IF EXISTS system.query_log_0, system.query_views_log_0, system.part_log_0"
+railway ssh -s tinybird-local -- clickhouse client -q "DROP TABLE IF EXISTS system.query_log_0, system.query_views_log_0, system.part_log_0, system.query_log_1, system.query_views_log_1, system.part_log_1"
 ```
 
 ## Rotate the Tinybird tokens

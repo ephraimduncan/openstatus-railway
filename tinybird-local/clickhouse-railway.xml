@@ -8,6 +8,7 @@
     <thread_pool_queue_size>2000</thread_pool_queue_size>
     <max_io_thread_pool_size>16</max_io_thread_pool_size>
     <max_backups_io_thread_pool_size>4</max_backups_io_thread_pool_size>
+    <background_pool_size>4</background_pool_size>
     <background_move_pool_size>2</background_move_pool_size>
     <background_fetches_pool_size>2</background_fetches_pool_size>
     <background_common_pool_size>4</background_common_pool_size>
@@ -19,20 +20,29 @@
     <max_connections>256</max_connections>
     <async_load_databases>false</async_load_databases>
 
-    <!-- The Railway cost increases with each GB of memory and volume space.
-         Tinybird sets these caches to 5 GiB each for a cloud host. Its system
-         logs keep three months of data, which used most of the volume. When a
-         log TTL changes, ClickHouse renames the previous table to *_0 at start.
-         The previous TTL then removes the data in that table. -->
-    <mark_cache_size>268435456</mark_cache_size>
-    <index_mark_cache_size>67108864</index_mark_cache_size>
+    <!-- Base config sets uncompressed_cache to 8 GiB, mark_cache to 5 GiB, and
+         keeper raft logs to trace. Keep caches tight and system logs to 1 day
+         so Railway memory and disk stay low. -->
+    <uncompressed_cache_size>0</uncompressed_cache_size>
+    <mark_cache_size>33554432</mark_cache_size>
+    <index_mark_cache_size>8388608</index_mark_cache_size>
+    <merge_tree>
+        <number_of_free_entries_in_pool_to_execute_mutation>2</number_of_free_entries_in_pool_to_execute_mutation>
+        <number_of_free_entries_in_pool_to_lower_max_size_of_merge>2</number_of_free_entries_in_pool_to_lower_max_size_of_merge>
+        <number_of_free_entries_in_pool_to_execute_optimize_entire_partition>2</number_of_free_entries_in_pool_to_execute_optimize_entire_partition>
+    </merge_tree>
+    <keeper_server>
+        <coordination_settings>
+            <raft_logs_level>warning</raft_logs_level>
+        </coordination_settings>
+    </keeper_server>
     <query_log>
-        <ttl>toStartOfWeek(event_date) + INTERVAL 1 WEEK</ttl>
+        <ttl>event_date + INTERVAL 1 DAY</ttl>
     </query_log>
     <query_views_log>
-        <ttl>toStartOfWeek(event_date) + INTERVAL 1 WEEK</ttl>
+        <ttl>event_date + INTERVAL 1 DAY</ttl>
     </query_views_log>
     <part_log>
-        <ttl>event_date + INTERVAL 7 DAY</ttl>
+        <ttl>event_date + INTERVAL 1 DAY</ttl>
     </part_log>
 </clickhouse>

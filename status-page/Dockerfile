@@ -2,6 +2,7 @@
 FROM ghcr.io/openstatushq/openstatus-status-page:a363b69
 ENV HOSTNAME=:: \
     NODE_ENV=production \
+    NODE_OPTIONS=--max-old-space-size=320 \
     SELF_HOST=true \
     FLY_REGION=self-hosted \
     AUTH_TRUST_HOST=true \

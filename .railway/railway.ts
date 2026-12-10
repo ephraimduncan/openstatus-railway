@@ -24,10 +24,19 @@ const TINYBIRD_USER_TOKEN = "p.eyJ1IjogIjI2OTVhNDEzLTllMTctNDE1YS1hOWFmLTJmMzMxZ
 // Mirrored here so `railway config plan` does not propose shrinking them.
 const VOLUME = { region: "us-east4-eqdc4a", sizeMB: 50000 };
 
+const MiB = 1024 ** 2;
+const limits = (memoryMiB: number, cpu: number) => ({
+  limitOverride: { containers: { cpu, memoryBytes: memoryMiB * MiB } },
+});
+
 // The dashboard and the API receive no HTTP requests for most of the day.
 // Railway stops them after 5 to 10 minutes without traffic and starts them
 // again on the next HTTP request.
-const SLEEP_WHEN_IDLE = { restartPolicyType: "ALWAYS", sleepApplication: true } as const;
+const SLEEP_WHEN_IDLE = {
+  restartPolicyType: "ALWAYS",
+  sleepApplication: true,
+  ...limits(512, 1),
+} as const;
 
 export default defineRailway(() => {
   // ---------------------------------------------------------------- Data
@@ -36,7 +45,11 @@ export default defineRailway(() => {
     build: watch("libsql"),
     env: { DATABASE_URL: "http://${{RAILWAY_PRIVATE_DOMAIN}}:8080" },
     volumeMounts: { "/var/lib/sqld": volume("libsql-data", VOLUME) },
-    deploy: { restartPolicyType: "ALWAYS" },
+    healthcheck: "/health",
+    healthcheckTimeout: 60,
+    // Caps memory and CPU so a stalled sqld process restarts cleanly instead
+    // of leaking gigabytes and spinning across cores.
+    deploy: { restartPolicyType: "ALWAYS", ...limits(512, 1) },
   });
 
   const tinybird = service("tinybird-local", {
@@ -49,11 +62,10 @@ export default defineRailway(() => {
     },
     volumeMounts: { "/data": volume("tinybird-data", VOLUME) },
     // Railway bills cached file data as memory. At this limit the kernel
-    // removes cached file data first. Tinybird Local uses approximately 1.7 GB
-    // at its peak.
+    // evicts page cache before RSS grows.
     deploy: {
       restartPolicyType: "ALWAYS",
-      limitOverride: { containers: { memoryBytes: 2 * 1024 ** 3 } },
+      ...limits(1536, 2),
     },
   });
 
@@ -91,7 +103,7 @@ export default defineRailway(() => {
     volumeMounts: { "/app/data": volume("workflows-data", VOLUME) },
     healthcheck: "/ping",
     healthcheckTimeout: 300,
-    deploy: { restartPolicyType: "ALWAYS" },
+    deploy: { restartPolicyType: "ALWAYS", ...limits(256, 1) },
   });
 
   const dashboard = service("dashboard", {
@@ -134,7 +146,7 @@ export default defineRailway(() => {
     },
     healthcheck: "/robots.txt",
     healthcheckTimeout: 300,
-    deploy: { restartPolicyType: "ALWAYS" },
+    deploy: { restartPolicyType: "ALWAYS", ...limits(512, 1) },
   });
 
   const server = service("server", {
@@ -171,7 +183,7 @@ export default defineRailway(() => {
     },
     healthcheck: "/health",
     healthcheckTimeout: 600,
-    deploy: { restartPolicyType: "ALWAYS" },
+    deploy: { restartPolicyType: "ALWAYS", ...limits(128, 1) },
   });
 
   // One probe per Railway region so monitors can be checked from around the
@@ -184,7 +196,7 @@ export default defineRailway(() => {
       OPENSTATUS_INGEST_URL: ingest.env.INGEST_URL,
       OPENSTATUS_KEY: preserve(),
     },
-    deploy: { restartPolicyType: "ALWAYS" },
+    deploy: { restartPolicyType: "ALWAYS", ...limits(64, 0.5) },
   });
   const regionalProbe = (name: string, region: string, suffix: string) =>
     service(name, {
@@ -195,7 +207,7 @@ export default defineRailway(() => {
         OPENSTATUS_INGEST_URL: ingest.env.INGEST_URL,
         OPENSTATUS_KEY: `\${{probe.OPENSTATUS_KEY}}-${suffix}`,
       },
-      deploy: { restartPolicyType: "ALWAYS" },
+      deploy: { restartPolicyType: "ALWAYS", ...limits(64, 0.5) },
     });
   const probeUsWest = regionalProbe("probe-us-west", "us-west2", "us-west");
   const probeEuWest = regionalProbe("probe-eu-west", "europe-west4-drams3a", "eu-west");
@@ -211,7 +223,7 @@ export default defineRailway(() => {
       PROBE_KEYS:
         "railway-us-east=${{probe.OPENSTATUS_KEY}},railway-us-west=${{probe-us-west.OPENSTATUS_KEY}},railway-eu-west=${{probe-eu-west.OPENSTATUS_KEY}},railway-asia=${{probe-asia.OPENSTATUS_KEY}}",
     },
-    deploy: { restartPolicyType: "ALWAYS" },
+    deploy: { restartPolicyType: "ALWAYS", ...limits(64, 0.5) },
   });
 
   return project("openstatus", {

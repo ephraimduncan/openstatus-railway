@@ -12,5 +12,6 @@ COPY --from=probe /opt/bin/private /opt/bin/private
 WORKDIR /opt/bin
 ENV TZ=UTC \
     USER=1000 \
-    GIN_MODE=release
+    GIN_MODE=release \
+    GOMEMLIMIT=32MiB
 CMD ["sh", "-c", "exec /opt/bin/private 2>&1"]

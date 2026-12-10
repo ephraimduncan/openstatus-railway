@@ -1,6 +1,7 @@
 # OpenStatus API server with the self-host settings baked in.
 FROM ghcr.io/openstatushq/openstatus-server:a363b69
 ENV NODE_ENV=production \
+    NODE_OPTIONS=--max-old-space-size=256 \
     SELF_HOST=true \
     FLY_REGION=self-hosted \
     UPSTASH_REDIS_REST_URL=http://localhost:6379 \
