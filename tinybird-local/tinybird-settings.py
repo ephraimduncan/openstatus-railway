@@ -8,6 +8,9 @@ def conf(settings):
         "csv_workers": 0,
         "import_workers": 0,
         "import_parquet_workers": 0,
+        "copy_workers": 0,
+        "copy_ondemand_workers": 0,
+        "populate_ondemand_workers": 0,
         "sink_workers": 0,
         "dynamodb_sync_workers": 0,
         "dynamodb_sample_workers": 0,
@@ -16,5 +19,5 @@ def conf(settings):
         "replace_executor_max_workers": 2,
         "enable_tracing": False,
         "track_query_log": False,
-        "datasources_ops_log_sleep_time": 60.0,
+        "datasources_ops_log_sleep_time": 3600.0,
     }

@@ -61,11 +61,12 @@ export default defineRailway(() => {
       TINYBIRD_URL: "http://${{RAILWAY_PRIVATE_DOMAIN}}:7181",
     },
     volumeMounts: { "/data": volume("tinybird-data", VOLUME) },
-    // Railway bills cached file data as memory. At this limit the kernel
-    // evicts page cache before RSS grows.
+    // Railway bills cached file data as memory. With mlock_executable off,
+    // jemalloc arenas bounded, and OpenBLAS capped at 1 thread, 1.25 GiB keeps
+    // boot and tb deploy safe while bounding page cache growth.
     deploy: {
       restartPolicyType: "ALWAYS",
-      ...limits(1536, 2),
+      ...limits(1280, 2),
     },
   });
 
@@ -103,7 +104,7 @@ export default defineRailway(() => {
     volumeMounts: { "/app/data": volume("workflows-data", VOLUME) },
     healthcheck: "/ping",
     healthcheckTimeout: 300,
-    deploy: { restartPolicyType: "ALWAYS", ...limits(256, 1) },
+    deploy: { restartPolicyType: "ALWAYS", ...limits(200, 1) },
   });
 
   const dashboard = service("dashboard", {
@@ -146,7 +147,7 @@ export default defineRailway(() => {
     },
     healthcheck: "/robots.txt",
     healthcheckTimeout: 300,
-    deploy: { restartPolicyType: "ALWAYS", ...limits(512, 1) },
+    deploy: SLEEP_WHEN_IDLE,
   });
 
   const server = service("server", {
