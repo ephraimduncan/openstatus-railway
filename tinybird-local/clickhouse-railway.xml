@@ -4,7 +4,7 @@
      OpenStatus's workload is light. -->
 <clickhouse>
     <max_thread_pool_size>200</max_thread_pool_size>
-    <max_thread_pool_free_size>16</max_thread_pool_free_size>
+    <max_thread_pool_free_size>8</max_thread_pool_free_size>
     <thread_pool_queue_size>2000</thread_pool_queue_size>
     <max_io_thread_pool_size>16</max_io_thread_pool_size>
     <max_backups_io_thread_pool_size>4</max_backups_io_thread_pool_size>
@@ -20,9 +20,11 @@
     <max_connections>256</max_connections>
     <async_load_databases>false</async_load_databases>
 
-    <!-- Base config sets uncompressed_cache to 8 GiB, mark_cache to 5 GiB, and
-         keeper raft logs to trace. Keep caches tight and system logs to 1 day
-         so Railway memory and disk stay low. -->
+    <!-- Base config locks the ~400 MiB ClickHouse binary in RAM (mlock_executable),
+         sets uncompressed_cache to 8 GiB, mark_cache to 5 GiB, and keeper raft logs
+         to trace. Release unused binary pages, keep caches and Keeper log caches
+         bounded, and remove unused system log tables so Railway memory and CPU stay low. -->
+    <mlock_executable>false</mlock_executable>
     <uncompressed_cache_size>0</uncompressed_cache_size>
     <mark_cache_size>33554432</mark_cache_size>
     <index_mark_cache_size>8388608</index_mark_cache_size>
@@ -34,15 +36,24 @@
     <keeper_server>
         <coordination_settings>
             <raft_logs_level>warning</raft_logs_level>
+            <latest_logs_cache_size_threshold>4194304</latest_logs_cache_size_threshold>
+            <commit_logs_cache_size_threshold>4194304</commit_logs_cache_size_threshold>
         </coordination_settings>
     </keeper_server>
+    <!-- HFI's DatasourceOpsTracker queries system.query_log, so keep it with a
+         1-day TTL and slower flush while removing the other unused system log tables. -->
     <query_log>
         <ttl>event_date + INTERVAL 1 DAY</ttl>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
     </query_log>
-    <query_views_log>
-        <ttl>event_date + INTERVAL 1 DAY</ttl>
-    </query_views_log>
-    <part_log>
-        <ttl>event_date + INTERVAL 1 DAY</ttl>
-    </part_log>
+    <query_views_log remove="1" />
+    <part_log remove="1" />
+    <asynchronous_metric_log remove="1" />
+    <background_schedule_pool_log remove="1" />
+    <error_log remove="1" />
+    <metric_log remove="1" />
+    <processors_profile_log remove="1" />
+    <query_metric_log remove="1" />
+    <text_log remove="1" />
+    <trace_log remove="1" />
 </clickhouse>

@@ -41,21 +41,21 @@ The four probes deploy into your project's default region. Move three of them on
 
 Railway bills memory by the GB (including Linux file cache) and CPU by the vCPU. A template cannot keep replica limits or Serverless, so set these once after you deploy:
 
-1. In **Settings → Deploy → Replica Limits**, cap memory and CPU on the always-on services:
-   - `tinybird-local`: 1.5 GB RAM, 2 vCPU
-   - `libsql`: 512 MB RAM, 1 vCPU (also prevents a stalled `sqld` process from leaking memory or spinning across cores)
+1. In **Settings → Deploy → Replica Limits**, set memory and CPU limits on the services:
+   - `tinybird-local`: 1.25 GB RAM, 2 vCPU
+   - `libsql`: 512 MB RAM, 1 vCPU (prevents a stalled `sqld` process from leaking memory or spinning across cores)
    - `status-page`: 512 MB RAM, 1 vCPU
-   - `workflows`: 256 MB RAM, 1 vCPU
+   - `workflows`: 200 MB RAM, 1 vCPU
    - `private-location`: 128 MB RAM, 1 vCPU
    - `probe`, `probe-us-west`, `probe-eu-west`, `probe-asia`, `cron`: 64 MB RAM, 0.5 vCPU
-2. In `dashboard` and in `server`, open **Settings → Deploy → Serverless** and select **Enable Serverless** (optional: also enable it on `status-page` if you accept a cold-start delay on the first visit after idle).
+2. In `dashboard`, `server`, and `status-page`, open **Settings → Deploy → Serverless** and select **Enable Serverless** (leave Serverless off on `status-page` if you want no wake-up delay on the first visit after idle, or put Cloudflare caching in front of it).
 3. Deploy the staged changes.
 
 With memory limits in place, the kernel evicts file cache before RSS grows. If `tinybird-local` restarts out of memory during a schema deploy, raise its limit to 2 GB.
 
 Railway stops Serverless services after 5 to 10 minutes without HTTP requests and starts them on the next request. Thus, the first HTTP request to a stopped service is slow and can get a 502 error one time.
 
-With these settings, the project uses approximately $17 to $20 of resources each month (or ~$15 if `status-page` also sleeps, and ~$1 less for each regional probe you remove). Without replica limits, cached file data and uncapped Node heaps push the bill over $45/month.
+With these settings, the project uses approximately $15 to $19 of resources each month (or approximately $4 more if `status-page` stays awake, and approximately $0.30 less for each regional probe you remove). Without replica limits, cached file data and uncapped Node heaps push the bill over $45/month.
 
 ## Unlock features and connect the probes
 
