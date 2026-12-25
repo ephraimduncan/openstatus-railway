@@ -43,7 +43,7 @@ Railway bills memory by the GB (including Linux file cache) and CPU by the vCPU.
 
 1. In **Settings → Deploy → Replica Limits**, set memory and CPU limits on the services:
    - `tinybird-local`: 1.25 GB RAM, 2 vCPU
-   - `libsql`: 512 MB RAM, 1 vCPU (prevents a stalled `sqld` process from leaking memory or spinning across cores)
+   - `libsql`: 512 MB RAM, 1 vCPU (limits what a stalled `sqld` process can use; it does not restart it)
    - `status-page`: 512 MB RAM, 1 vCPU
    - `workflows`: 256 MB RAM, 1 vCPU
    - `private-location`: 128 MB RAM, 1 vCPU
