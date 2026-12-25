@@ -24,7 +24,7 @@ The wrapper Dockerfiles are one `FROM` plus `ENV` lines. They exist because Rail
 
 All secrets (`AUTH_SECRET`, `CRON_SECRET`, the probe key) are generated at deploy time. The Tinybird tokens are fixed defaults because Tinybird Local only accepts tokens in its own signed format; the service is private-network only. See [Rotate the Tinybird tokens](#rotate-the-tinybird-tokens).
 
-Tinybird Local is the heaviest service (about 1.1 to 1.3 GB of RAM at rest). Plan for a Hobby plan or higher. To keep the monthly bill low, set the options in [Lower the bill](#lower-the-bill) after you deploy.
+Tinybird Local is the heaviest service (approximately 1.5 GB of billed RAM with its memory limit, file cache included). Plan for a Hobby plan or higher. To keep the monthly bill low, set the options in [Lower the bill](#lower-the-bill) after you deploy.
 
 ## First login
 
@@ -39,10 +39,10 @@ The four probes deploy into your project's default region. Move three of them on
 
 ## Lower the bill
 
-Railway bills memory by the GB (including Linux file cache) and CPU by the vCPU. A template cannot keep replica limits or Serverless, so set these once after you deploy:
+Railway bills memory by the GB (including Linux file cache) and CPU by the vCPU. A template cannot keep replica limits or Serverless. Railway restarts each service that gets a new limit, and a restart of `tinybird-local` stops the schema load. Thus, when `tinybird-deploy` shows **Completed**, do these steps one time:
 
 1. In **Settings → Deploy → Replica Limits**, set memory and CPU limits on the services:
-   - `tinybird-local`: 1.25 GB RAM, 2 vCPU
+   - `tinybird-local`: 1.5 GB RAM, 2 vCPU
    - `libsql`: 512 MB RAM, 1 vCPU (limits what a stalled `sqld` process can use; it does not restart it)
    - `status-page`: 512 MB RAM, 1 vCPU
    - `workflows`: 256 MB RAM, 1 vCPU
@@ -51,11 +51,11 @@ Railway bills memory by the GB (including Linux file cache) and CPU by the vCPU.
 2. In `dashboard`, `server`, and `status-page`, open **Settings → Deploy → Serverless** and select **Enable Serverless** (leave Serverless off on `status-page` if you want no wake-up delay on the first visit after idle, or put Cloudflare caching in front of it).
 3. Deploy the staged changes.
 
-With memory limits in place, the kernel evicts file cache before RSS grows. If `tinybird-local` restarts out of memory during a schema deploy, raise its limit to 2 GB.
+With memory limits in place, the kernel evicts file cache before RSS grows. Do not set `tinybird-local` to less than 1.5 GB. With less memory, its API can stop during a start and stay down. Before you upgrade OpenStatus, read [Upgrading](#upgrading).
 
 Railway stops Serverless services after 5 to 10 minutes without HTTP requests and starts them on the next request. Thus, the first HTTP request to a stopped service is slow and can get a 502 error one time.
 
-With these settings, the project uses approximately $15 to $19 of resources each month (or approximately $4 more if `status-page` stays awake, and approximately $0.30 less for each regional probe you remove). Without replica limits, cached file data and uncapped Node heaps push the bill over $45/month.
+With these settings, the project uses approximately $23 to $26 of resources each month (or up to $4 more if `status-page` stays awake, and approximately $0.30 less for each regional probe you remove). This estimate uses measurements from the reference project, which has four probes. It assumes that `status-page` sleeps for more than half of the time. Without replica limits, cached file data and uncapped Node heaps push the bill over $45/month.
 
 ## Unlock features and connect the probes
 
@@ -127,9 +127,11 @@ To upgrade OpenStatus:
 3. Change the tag in `dashboard/Dockerfile`, `status-page/Dockerfile`, `server/Dockerfile`, `workflows/Dockerfile` and `private-location/Dockerfile`.
 4. Change the digest in `probe/Dockerfile` to the digest of the probe image from the same week.
 5. Set `OPENSTATUS_REF` in `tinybird-deploy/Dockerfile` to the full commit SHA.
-6. Push the changes. Railway rebuilds the applications, and `tinybird-deploy` loads the new analytics schema.
+6. If the new commit changes `packages/tinybird`, set the memory limit of `tinybird-local` to 2.5 GB and deploy that change. At 1.5 GB, a schema upgrade stopped with the error `Memory limit (total) exceeded`. A limit of 2.5 GB is the size that is known to work. It is not a measured minimum.
+7. Push the changes. Railway rebuilds the applications, and `tinybird-deploy` loads the new analytics schema.
+8. If you changed the memory limit, wait until `tinybird-deploy` shows **Completed**, then set the limit back to 1.5 GB.
 
-Do step 2 before step 6, because the new application code uses the new database tables.
+Do step 2 before step 7, because the new application code uses the new database tables.
 
 `tinybird-local/Dockerfile` changes files in the base Tinybird Local image, and the upstream `latest` tag changes frequently. Thus, the Dockerfile uses one known digest of the image. To use a newer Tinybird Local, change the digest in `tinybird-local/Dockerfile`.
 
