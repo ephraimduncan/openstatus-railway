@@ -12,7 +12,11 @@
 #   store (used only for file imports) and the ClickHouse watchdog stay off.
 #   setup.sh stops the setup process after it makes the workspace.
 #   MALLOC_ARENA_MAX and MALLOC_MMAP_THRESHOLD_ bound glibc arenas and return
-#   freed buffers to Linux. MALLOC_CONF bounds ClickHouse jemalloc arenas.
+#   freed buffers to Linux. MALLOC_CONF bounds ClickHouse jemalloc arenas, and
+#   its thp:never keeps them out of transparent huge pages, which Railway hosts
+#   turn on. ClickHouse frees parts of these 2 MB pages, but Linux can keep the
+#   full pages charged to the container and kill a process before it takes them
+#   back.
 #   OPENBLAS_NUM_THREADS, OMP_NUM_THREADS, ARROW_IO_THREADS, and
 #   ARROW_DEFAULT_MEMORY_POOL stop numpy/scipy/pyarrow from spawning ~100
 #   threads per Python server, and PYTHON_CPU_COUNT sizes Python pools for 2 CPUs.
@@ -29,7 +33,7 @@ ENV PYTHON_CPU_COUNT=2 \
     ARROW_DEFAULT_MEMORY_POOL=system \
     MALLOC_ARENA_MAX=2 \
     MALLOC_MMAP_THRESHOLD_=131072 \
-    MALLOC_CONF=narenas:4,dirty_decay_ms:1000,muzzy_decay_ms:0 \
+    MALLOC_CONF=narenas:4,dirty_decay_ms:1000,muzzy_decay_ms:0,thp:never \
     CLICKHOUSE_WATCHDOG_ENABLE=0
 COPY tinybird-settings.py /etc/tinybird-settings.py
 COPY clickhouse-railway.xml /etc/clickhouse-server/config.d/zz-railway.xml
