@@ -157,6 +157,7 @@ tb --output=json local generate-tokens
 - The dashboard's custom-domain form talks to Vercel; use `os-admin page-domain` instead.
 - Status-page IP restriction trusts `X-Forwarded-For` and should not be relied on.
 - API keys need Unkey; without it the REST API cannot authenticate.
+- Status badges show "Unknown" until the pinned OpenStatus version contains [openstatusHQ/openstatus#3340](https://github.com/openstatusHQ/openstatus/pull/3340).
 - Never expose `tinybird-local` or `libsql` publicly. They have no authentication beyond their tokens.
 
 ## Toolbox reference
