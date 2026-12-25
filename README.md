@@ -66,7 +66,11 @@ railway ssh -s cron -- os-admin workspaces        # find your workspace id (usua
 railway ssh -s cron -- os-admin setup 1           # limits + team plan + registers the probe
 ```
 
-`setup` registers the four bundled probes as private locations (`railway-us-east`, `railway-us-west`, `railway-eu-west`, `railway-asia`) and attaches every existing monitor to all of them. When you create a new monitor, tick the locations you want under **Private Locations**, or run `os-admin assign-all <workspace-id>` to attach everything to everything. Probes pick up changes within 10 minutes (redeploy a probe to skip the wait).
+`setup` registers the four bundled probes as private locations (`railway-us-east`, `railway-us-west`, `railway-eu-west`, `railway-asia`), attaches every existing monitor to all of them, and removes the public regions from those monitors. Probes pick up changes within 10 minutes (redeploy a probe to skip the wait).
+
+When you create a new monitor, tick the locations you want under **Private Locations**. Then untick every public region, because OpenStatus gives each new monitor random public regions. If a monitor has a public region, each probe sends its own alerts and the status page cannot show the monitor as down automatically. `os-admin assign-all <workspace-id>` attaches every monitor to every probe and removes the public regions.
+
+Without public regions, an alert needs at least half of the locations to fail, thus a failure at one of four probes sends no alert.
 
 Prefer the UI? Create a private location under **Settings → Private Locations**, copy its token, and set it as `OPENSTATUS_KEY` on the `probe` service. Railway redeploys the probe automatically.
 

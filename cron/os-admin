@@ -13,7 +13,7 @@ os-admin <command>
   limits <workspace-id>            set generous feature limits on a workspace
   plan <workspace-id> [plan]       set the plan (default: team) for 10 years
   register-probe <workspace-id>    register every probe service (PROBE_KEYS) as a private location
-  assign-all <workspace-id>        attach every monitor to every registered probe
+  assign-all <workspace-id>        attach every monitor to every registered probe and remove its public regions
   probes                           list private locations
   pages                            list status pages (id, slug, custom_domain)
   page-domain <slug> <hostname>    serve a status page on a hostname (Railway domain or custom domain)
@@ -69,7 +69,9 @@ case "$cmd" in
   assign-all)
     ws="${1:?workspace id required}"
     sql "INSERT INTO private_location_to_monitor (private_location_id, monitor_id) SELECT pl.id, m.id FROM private_location pl JOIN monitor m ON m.workspace_id = pl.workspace_id WHERE pl.workspace_id = ${ws} AND NOT EXISTS (SELECT 1 FROM private_location_to_monitor x WHERE x.private_location_id = pl.id AND x.monitor_id = m.id)" >/dev/null
-    echo "every monitor in workspace ${ws} is now checked from every registered probe" ;;
+    # If a monitor has a public region, each probe alerts alone and no outage opens.
+    sql "UPDATE monitor SET regions = '' WHERE workspace_id = ${ws} AND regions <> '' AND EXISTS (SELECT 1 FROM private_location_to_monitor x WHERE x.monitor_id = monitor.id AND x.deleted_at IS NULL)" >/dev/null
+    echo "every monitor in workspace ${ws} is now checked from every registered probe, and attached monitors have no public regions" ;;
   probes) sql "SELECT id, name, status, workspace_id, datetime(last_seen_at, 'unixepoch') AS last_seen FROM private_location ORDER BY id" ;;
   pages) sql "SELECT id, slug, custom_domain, workspace_id FROM page ORDER BY id" ;;
   page-domain)
