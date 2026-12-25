@@ -61,12 +61,13 @@ export default defineRailway(() => {
       TINYBIRD_URL: "http://${{RAILWAY_PRIVATE_DOMAIN}}:7181",
     },
     volumeMounts: { "/data": volume("tinybird-data", VOLUME) },
-    // Railway bills cached file data as memory. With mlock_executable off,
-    // jemalloc arenas bounded, and OpenBLAS capped at 1 thread, 1.25 GiB keeps
-    // boot and tb deploy safe while bounding page cache growth.
+    // Railway bills cached file data as memory, so usage stays near this cap.
+    // At 1.25 GiB, a fresh boot can run out of memory. The API then stays down
+    // while supervisord shows RUNNING. Before a schema upgrade, increase the
+    // cap to 2.5 GiB (see README > "Upgrading").
     deploy: {
       restartPolicyType: "ALWAYS",
-      ...limits(1280, 2),
+      ...limits(1536, 2),
     },
   });
 
