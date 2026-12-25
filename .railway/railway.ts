@@ -47,8 +47,8 @@ export default defineRailway(() => {
     volumeMounts: { "/var/lib/sqld": volume("libsql-data", VOLUME) },
     healthcheck: "/health",
     healthcheckTimeout: 60,
-    // Caps memory and CPU so a stalled sqld process restarts cleanly instead
-    // of leaking gigabytes and spinning across cores.
+    // Caps the memory and CPU that a stalled sqld can use. It does not restart
+    // sqld: a stalled process stays below the cap and still answers /health.
     deploy: { restartPolicyType: "ALWAYS", ...limits(512, 1) },
   });
 
