@@ -221,6 +221,8 @@ export default defineRailway(() => {
       CRON_SECRET: workflows.env.CRON_SECRET,
       WORKFLOWS_URL: workflows.env.WORKFLOWS_URL,
       DATABASE_URL: libsql.env.DATABASE_URL,
+      // Optional. See README > "Database write alarm".
+      ALERT_WEBHOOK_URL: preserve(),
       PROBE_KEYS:
         "railway-us-east=${{probe.OPENSTATUS_KEY}},railway-us-west=${{probe-us-west.OPENSTATUS_KEY}},railway-eu-west=${{probe-eu-west.OPENSTATUS_KEY}},railway-asia=${{probe-asia.OPENSTATUS_KEY}}",
     },
