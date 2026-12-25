@@ -145,6 +145,9 @@ export default defineRailway(() => {
       RESEND_API_KEY: dashboard.env.RESEND_API_KEY,
       TINY_BIRD_API_KEY: tinybird.env.TB_LOCAL_WORKSPACE_TOKEN,
       TINYBIRD_URL: tinybird.env.TINYBIRD_URL,
+      // Without this, badges get their status from hosted OpenStatus. Use the
+      // public domain: a private request fails while the server sleeps.
+      OPENSTATUS_API_URL: "https://${{server.RAILWAY_PUBLIC_DOMAIN}}",
     },
     healthcheck: "/robots.txt",
     healthcheckTimeout: 300,
