@@ -1,10 +1,9 @@
 #!/bin/sh
-# BusyBox crond does not pass the container environment to jobs, so the
-# values are written into the job script at start.
 set -eu
 
 : "${CRON_SECRET:?CRON_SECRET is required}"
 : "${WORKFLOWS_URL:?WORKFLOWS_URL is required (e.g. http://workflows.railway.internal:3000)}"
+: "${DATABASE_URL:?DATABASE_URL is required}"
 
 cat > /usr/local/bin/openstatus-cron <<SCRIPT
 #!/bin/sh
@@ -17,6 +16,7 @@ chmod +x /usr/local/bin/openstatus-cron
 
 cat > /etc/crontabs/root <<CRONTAB
 */5 * * * * /usr/local/bin/openstatus-cron /cron/private-location-health
+2-59/5 * * * * /usr/local/bin/db-write-check
 CRONTAB
 
 echo "openstatus cron sidecar: private-location-health every 5 min via ${WORKFLOWS_URL}"

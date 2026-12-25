@@ -98,6 +98,20 @@ Add these variables to the `dashboard` service and Railway redeploys it:
 - **AI assistant:** `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` (any OpenAI-compatible endpoint whose model supports tool calling).
 - **API keys for the public API:** `UNKEY_API_ID` and `UNKEY_TOKEN` on `dashboard` and `server`.
 
+## Database write alarm
+
+`sqld` can stop all writes while `/health` and reads continue to operate. Every 5 minutes, the `cron` service takes the write lock and releases it. If this is not successful, `cron` writes an `ERROR` line to its log.
+
+To also get a message, set the optional variable `ALERT_WEBHOOK_URL` on the `cron` service to a Discord or Slack webhook URL. `cron` sends one message after three failures in a row, and one more when writes start again.
+
+The alarm does not repair the database. To start writes again, restart `libsql`. The check writes no data, so it does not find a full volume.
+
+To do a test of the webhook, open a shell with `railway ssh -s cron` and run this command. It sends the two messages and does not stop the database:
+
+```bash
+for i in 1 2 3; do DATABASE_URL=http://localhost:1 db-write-check; done; db-write-check
+```
+
 ## Upgrading
 
 All six OpenStatus services use commit `a363b69` of [openstatusHQ/openstatus](https://github.com/openstatusHQ/openstatus). The probe image has only a `latest` tag, thus `probe/Dockerfile` selects the matching build by its digest. `libsql/Dockerfile` is pinned to `d6c75af` to match upstream. All versions are in this repository, thus a new deploy of the template gets the same versions.
