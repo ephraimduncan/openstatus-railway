@@ -45,7 +45,7 @@ Railway bills memory by the GB (including Linux file cache) and CPU by the vCPU.
    - `tinybird-local`: 1.25 GB RAM, 2 vCPU
    - `libsql`: 512 MB RAM, 1 vCPU (prevents a stalled `sqld` process from leaking memory or spinning across cores)
    - `status-page`: 512 MB RAM, 1 vCPU
-   - `workflows`: 200 MB RAM, 1 vCPU
+   - `workflows`: 256 MB RAM, 1 vCPU
    - `private-location`: 128 MB RAM, 1 vCPU
    - `probe`, `probe-us-west`, `probe-eu-west`, `probe-asia`, `cron`: 64 MB RAM, 0.5 vCPU
 2. In `dashboard`, `server`, and `status-page`, open **Settings → Deploy → Serverless** and select **Enable Serverless** (leave Serverless off on `status-page` if you want no wake-up delay on the first visit after idle, or put Cloudflare caching in front of it).
