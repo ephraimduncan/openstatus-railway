@@ -104,7 +104,7 @@ export default defineRailway(() => {
     volumeMounts: { "/app/data": volume("workflows-data", VOLUME) },
     healthcheck: "/ping",
     healthcheckTimeout: 300,
-    deploy: { restartPolicyType: "ALWAYS", ...limits(200, 1) },
+    deploy: { restartPolicyType: "ALWAYS", ...limits(256, 1) },
   });
 
   const dashboard = service("dashboard", {
